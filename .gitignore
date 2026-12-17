@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+datos/raw/
+datos/procesado/
+runs/
+*.pt
+*.pkl

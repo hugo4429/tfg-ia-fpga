@@ -1,0 +1,21 @@
+# Barrido PEQUEÑO para comprobar que todo funciona (minutos en CPU).
+estudio: rapido
+base: configs/base.yaml
+paralelo: 2
+
+# Cambios que se aplican a TODOS los experimentos de este estudio
+fijo:
+  entrenamiento.epocas: 8
+  entrenamiento.paciencia: 5
+
+# Producto cartesiano: 3 modelos x 3 representaciones = 9 (menos los imposibles)
+barrido:
+  modelo.nombre: [mlp, cnn, cnn_sep]
+  datos.representacion: [lin, log, lin+log]
+
+# Experimentos sueltos añadidos a mano
+extra:
+  - {modelo.nombre: cnn_doble, datos.representacion: lin+log}
+  - {modelo.nombre: rf, datos.representacion: lin+log}
+
+semillas: [0]

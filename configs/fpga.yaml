@@ -1,0 +1,48 @@
+# =====================================================================
+# PARÁMETROS DE LA FPGA PARA LA ESTIMACIÓN DE RECURSOS / POTENCIA
+#
+# ¡IMPORTANTE! Lo que calcula el evaluador con esto es una ESTIMACIÓN DE
+# PRIMER ORDEN para comparar modelos entre sí y descartar los que no caben.
+# Los números REALES salen de Vivado/Vitis (report_utilization y
+# report_power). Si se los pasas al evaluador (--vivado-util / --vivado-power)
+# los usa en lugar de la estimación.
+#
+# Cambia 'placa' y 'recursos' por los de TU FPGA (mira el datasheet).
+# =====================================================================
+placa: "Zynq UltraScale+ ZCU104 (xczu7ev) - EJEMPLO, cámbialo"
+recursos:
+  dsp: 1728
+  bram_36k: 312
+  lut: 230400
+  ff: 460800
+
+reloj_mhz: 200
+# Estilo hls4ml: cada multiplicador se reutiliza 'reuse_factor' veces.
+# Más alto -> menos DSPs pero más latencia.
+reuse_factor: 16
+bits_pesos: 8          # precisión de despliegue (cuantización)
+bits_activaciones: 8
+
+# Energía aproximada por operación (pJ). Órdenes de magnitud típicos en
+# FPGA de 16 nm. Ajusta si tienes medidas.
+energia_pj_por_mac: {4: 0.3, 8: 1.0, 16: 3.0, 32: 10.0}
+energia_pj_por_bit_bram: 0.02
+potencia_estatica_w: 0.6     # la placa consume esto aunque no haga nada
+inferencias_por_segundo: 100 # ritmo al que llegarán las imágenes
+
+# ---------------------------------------------------------------------
+# PUNTUACIÓN GLOBAL (menor = mejor) para ordenar modelos:
+#   puntuacion = sum(peso * metrica)
+# Restricciones: si un modelo no las cumple se marca como NO VÁLIDO.
+# ---------------------------------------------------------------------
+puntuacion:
+  pesos:
+    coste_medio: 1.0          # lo más importante: errores ponderados
+    potencia_total_w: 0.2
+    latencia_fpga_ms: 0.05
+    memoria_pesos_kb: 0.002
+restricciones:
+  latencia_fpga_ms_max: 10
+  potencia_total_w_max: 3.0
+  accuracy_min: 0.80
+  cabe_en_fpga: true

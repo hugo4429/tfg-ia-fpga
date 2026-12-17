@@ -1,0 +1,33 @@
+# =====================================================================
+# PREPARACIÓN DEL DATASET  (scripts/01 y 02)
+# =====================================================================
+raw: datos/raw
+forma: [64, 128]         # alto x ancho al que se llevan todas las imágenes
+salida: datos/procesado/dataset.npz
+semilla: 0
+
+# Si tus ficheros son nubes de puntos (N x 2 o N x 3) se rasterizan así:
+rasterizado:
+  log_x: false           # eje X en escala logarítmica
+  log_y: false
+
+# Reparto. Se hace sobre las IMÁGENES ORIGINALES, antes de clusterizar y
+# aumentar, para que trozos/copias de la misma imagen no acaben en train y
+# test a la vez (eso inflaría los resultados = "fuga de datos").
+split:
+  val: 0.15
+  test: 0.15
+
+clustering:
+  activar: true
+  umbral: 0.0            # intensidad mínima para considerar un píxel "punto"
+  eps: 4.0               # distancia (px) para unir puntos en el mismo patrón
+  min_samples: 4
+  escala_x: 1.0
+  min_puntos: 15         # clusters más pequeños se descartan (ruido)
+  mantener_original: false  # además de los trozos, guardar la imagen completa
+
+augmentation:
+  activar: true          # solo se aplica a TRAIN
+  n_copias: 4            # copias desplazadas por cada imagen
+  max_frac: 0.30         # desplazamiento máx. = 30% del ancho

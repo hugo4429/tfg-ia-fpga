@@ -1,0 +1,68 @@
+# =====================================================================
+# CONFIGURACIÓN BASE DE UN EXPERIMENTO
+# Cada experimento del barrido (configs/barrido_*.yaml) parte de este
+# fichero y solo cambia las claves que indique.
+# =====================================================================
+
+semilla: 0
+
+datos:
+  # Fichero generado por scripts/02_preparar_dataset.py
+  dataset: datos/procesado/dataset.npz
+  # Cómo se le dan las intensidades a la red:
+  #   lin      -> 1 canal, escala lineal
+  #   log      -> 1 canal, escala logarítmica  log(1+x)
+  #   lin+log  -> 2 canales (lineal y log juntos). La primera capa los mezcla,
+  #               así la red puede aprender la CORRELACIÓN entre ambas escalas.
+  representacion: lin+log
+  # global: se normaliza con el máximo del conjunto de train (conserva la
+  #         intensidad absoluta).  por_imagen: cada imagen a [0,1].
+  normalizacion: global
+  # Desplazamiento horizontal aleatorio "online" en cada época (además del
+  # data augmentation offline). Fracción máxima del ancho. 0 = desactivado.
+  desplazamiento_online: 0.15
+
+modelo:
+  # mlp | cnn | cnn_sep | cnn_doble | rf (random forest, baseline clásico)
+  nombre: cnn
+  params:
+    canales: [8, 16, 32]
+    dropout: 0.2
+
+entrenamiento:
+  epocas: 40
+  batch: 64
+  optimizador: adamw        # adam | adamw | sgd
+  lr: 0.001
+  weight_decay: 0.0001
+  scheduler: coseno         # coseno | step | plateau | ninguno
+  # Pérdida: ce (entropía cruzada) | focal
+  perdida: ce
+  # Pesos de clase en la pérdida: ninguno | balanceado | coste
+  #   coste -> las clases cuyo error cuesta más pesan más (usa la matriz de costes)
+  pesos_clase: coste
+  label_smoothing: 0.0
+  # Early stopping: métrica de validación a vigilar y paciencia
+  metrica_seleccion: val_coste_medio   # val_coste_medio (menor mejor) | val_f1_macro | val_acc
+  paciencia: 10
+  dispositivo: auto          # auto | cpu | cuda
+  evaluar_al_terminar: true  # lanza el evaluador sobre test al acabar
+
+# ---------------------------------------------------------------------
+# MATRIZ DE COSTES: costes[real][predicho]
+# Aquí se dice qué errores son graves. Diagonal = 0 (acertar no cuesta).
+# El orden de las filas/columnas es el de 'clases'.
+# Si se deja vacía se usa 1 para todo error (= accuracy normal).
+# ---------------------------------------------------------------------
+costes:
+  clases: [arco, bloque, diagonal, linea]
+  matriz:
+    #  pred: arco bloque diagonal linea
+    - [0,   1,     1,      1]     # real arco
+    - [10,  0,     10,     5]     # real bloque  <- no detectar "bloque" es MUY grave
+    - [1,   1,     0,      2]     # real diagonal
+    - [1,   3,     2,      0]     # real linea
+  # Errores críticos que se quieren vigilar por separado [real, predicho]
+  errores_criticos:
+    - [bloque, arco]
+    - [bloque, diagonal]

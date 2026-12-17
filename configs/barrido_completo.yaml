@@ -1,0 +1,46 @@
+# =====================================================================
+# Barrido PROPUESTO para el TFG. Son bastantes experimentos: lánzalo por
+# fases (comenta bloques) y usa lo aprendido en cada fase para la siguiente.
+#
+#   FASE 1  ¿Qué representación y qué familia de modelo?   (este fichero)
+#   FASE 2  Afinar el mejor: lr, batch, tamaño (canales), pérdida
+#   FASE 3  Cuantización / hardware: canales mínimos que mantienen el coste
+# =====================================================================
+estudio: fase1
+base: configs/base.yaml
+paralelo: 2
+
+fijo:
+  entrenamiento.epocas: 60
+  entrenamiento.paciencia: 12
+
+barrido:
+  modelo.nombre: [mlp, cnn, cnn_sep]
+  datos.representacion: [lin, log, lin+log]
+  entrenamiento.lr: [0.003, 0.001, 0.0003]
+  entrenamiento.pesos_clase: [ninguno, coste]
+
+# Tamaños de red a probar para cada modelo (de más pequeño a más grande).
+# Cada entrada multiplica las combinaciones de ese modelo.
+params_por_modelo:
+  mlp:
+    - {ocultas: [32], reduccion: 4, dropout: 0.1}
+    - {ocultas: [64, 32], reduccion: 4, dropout: 0.2}
+    - {ocultas: [128, 64], reduccion: 2, dropout: 0.3}
+  cnn:
+    - {canales: [4, 8, 16], dropout: 0.1}
+    - {canales: [8, 16, 32], dropout: 0.2}
+    - {canales: [16, 32, 64], dropout: 0.3}
+  cnn_sep:
+    - {canales: [8, 16, 32], dropout: 0.2}
+    - {canales: [16, 32, 64, 64], dropout: 0.2}
+
+extra:
+  - {modelo.nombre: cnn_doble, datos.representacion: lin+log, modelo.params: {canales: [4, 8, 16]}}
+  - {modelo.nombre: cnn_doble, datos.representacion: lin+log, modelo.params: {canales: [8, 16, 32]}}
+  - {modelo.nombre: cnn, entrenamiento.perdida: focal, entrenamiento.pesos_clase: coste}
+  - {modelo.nombre: rf, modelo.params: {n_arboles: 30, profundidad: 6}}
+  - {modelo.nombre: rf, modelo.params: {n_arboles: 100, profundidad: 10}}
+
+# 3 semillas: así sabes si una diferencia es real o es suerte
+semillas: [0, 1, 2]
